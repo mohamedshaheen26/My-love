@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#110d24">
+<title>نجوم</title>
+<style>
+  :root{
+    --gold:#f7d470;
+    --ink:#f6f3ec;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;overflow:hidden;
+    background:radial-gradient(125% 95% at 50% -10%, #241648 0%, #1b0f37 34%, #110d24 70%, #0b0717 100%);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;
+    color:var(--ink);
+    -webkit-user-select:none;user-select:none;
+    touch-action:manipulation;
+  }
+
+  /* نجوم الخلفية */
+  .layer{position:fixed;inset:0;pointer-events:none}
+  .star{position:absolute;border-radius:50%;background:#fff;will-change:transform,opacity}
+
+  /* سحابات خفيفة تدّي عمق */
+  .nebula{position:fixed;border-radius:50%;pointer-events:none;filter:blur(46px);opacity:.55}
+  .nebula.a{width:70vw;height:70vw;left:-18vw;top:6vh;background:radial-gradient(circle,rgba(96,64,190,.30),transparent 70%)}
+  .nebula.b{width:78vw;height:78vw;right:-24vw;top:34vh;background:radial-gradient(circle,rgba(58,42,150,.26),transparent 70%)}
+
+  /* النجوم اللي تتضغط */
+  .hit{
+    position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;z-index:3;
+    transition:transform 1.5s cubic-bezier(.25,.8,.3,1);
+  }
+  .dot{
+    width:6px;height:6px;border-radius:50%;background:#fff;
+    box-shadow:0 0 7px 1px rgba(255,255,255,.55);
+    transition:background .35s ease, box-shadow .45s ease, transform .35s ease;
+  }
+  .halo{
+    position:absolute;width:46px;height:46px;border-radius:50%;
+    background:radial-gradient(circle,rgba(247,212,112,.34),rgba(247,212,112,.06) 55%,transparent 70%);
+    opacity:0;transition:opacity .5s ease;
+  }
+  .ring{
+    position:absolute;width:34px;height:34px;border-radius:50%;
+    border:1px solid rgba(247,212,112,.65);opacity:0;
+  }
+  .hit.next .halo{opacity:1;animation:pulse 2.4s ease-in-out infinite}
+  .hit.next .ring{animation:ring 2.4s ease-out infinite}
+  .hit.next .dot{
+    width:7px;height:7px;background:#fff6da;
+    box-shadow:0 0 12px 4px rgba(247,212,112,.75), 0 0 32px 12px rgba(247,212,112,.22);
+    animation:dotPulse 2.4s ease-in-out infinite;
+  }
+  .hit.lit .dot{
+    width:7px;height:7px;background:var(--gold);
+    box-shadow:0 0 10px 3px rgba(247,212,112,.75), 0 0 30px 10px rgba(247,212,112,.22);
+  }
+  .hit.lit .halo{opacity:.55}
+  .hit.wrong .dot{animation:shake .32s ease}
+
+  @keyframes pulse{
+    0%,100%{transform:scale(.85);opacity:.55}
+    50%{transform:scale(1.15);opacity:1}
+  }
+  @keyframes dotPulse{
+    0%,100%{transform:scale(1)}
+    50%{transform:scale(1.35)}
+  }
+  @keyframes ring{
+    0%{transform:scale(.55);opacity:.85}
+    70%{opacity:0}
+    100%{transform:scale(1.25);opacity:0}
+  }
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    30%{transform:translateX(-3px)}
+    70%{transform:translateX(3px)}
+  }
+  @keyframes twinkle{
+    0%,100%{opacity:.22}
+    50%{opacity:1}
+  }
+
+  /* العنوان الصغير فوق */
+  .top{
+    position:fixed;top:calc(26px + env(safe-area-inset-top));left:0;right:0;
+    text-align:center;font-size:13px;color:rgba(247,212,112,.9);
+    transition:opacity .7s ease;pointer-events:none;z-index:4;
+  }
+  .top.gone{opacity:0}
+
+  /* البانل بتاع الكلام */
+  .panel{
+    position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));
+    padding:20px 22px;min-height:98px;
+    display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(247,212,112,.55);border-radius:24px;
+    background:rgba(16,10,33,.62);
+    -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+    box-shadow:0 14px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.05);
+    transition:border-color .8s ease, box-shadow .8s ease;
+    z-index:5;
+  }
+  .panel.end{border-color:rgba(247,212,112,.85);box-shadow:0 14px 50px rgba(0,0,0,.4), 0 0 34px rgba(247,212,112,.14), inset 0 1px 0 rgba(255,255,255,.06)}
+  .line{
+    margin:0;font-size:17.5px;line-height:1.8;text-align:center;color:var(--ink);
+    transition:opacity .22s ease, transform .22s ease;
+  }
+  .line.out{opacity:0;transform:translateY(7px)}
+
+  /* الاسم في القلب */
+  .name{
+    position:fixed;left:0;right:0;text-align:center;transform:translateY(-50%);
+    opacity:0;transition:opacity 1s ease;pointer-events:none;z-index:4;
+  }
+  .name span{
+    display:inline-block;font-size:38px;color:var(--gold);
+    transform:scale(.92);transition:transform 1.1s cubic-bezier(.2,.7,.2,1);
+    text-shadow:0 0 22px rgba(247,212,112,.5), 0 0 60px rgba(247,212,112,.22);
+  }
+  .name.in{opacity:1}
+  .name.in span{transform:scale(1)}
+
+  .glow{
+    position:fixed;left:50%;top:42%;width:300px;height:300px;margin:-150px 0 0 -150px;
+    border-radius:50%;background:radial-gradient(circle,rgba(247,212,112,.17),rgba(247,212,112,.05) 45%,transparent 70%);
+    opacity:0;transition:opacity 1.4s ease;pointer-events:none;
+  }
+  .glow.in{opacity:1}
+
+  @media (prefers-reduced-motion: reduce){
+    .star{animation:none !important}
+    .hit,.dot,.halo{transition-duration:.2s !important}
+  }
+</style>
+</head>
+<body>
+
+  <div class="nebula a"></div>
+  <div class="nebula b"></div>
+  <div class="layer" id="stars"></div>
+  <div class="glow" id="glow"></div>
+  <div class="top" id="top">حاجة صغيرة مني</div>
+  <div class="name" id="name"><span id="nameText"></span></div>
+  <div class="panel" id="panel"><p class="line" id="line">دوسي على النجم اللي بينوّر</p></div>
+
+<script>
+/* ================================================================
+   الاسم هنا 👇 غيّر الكلمة اللي بين العلامتين وبس
+   ================================================================ */
+const HER_NAME = "اسمها";
+
+/* السطر الأخير، لو حابب تغيّره */
+const CLOSING = "دلوقتي النجوم عارفة اسمك، وأنا عارف إني محظوظ.";
+
+/* السطور اللي بتظهر مع كل نجمة، بالترتيب */
+const LINES = [
+  "مش فاكر إمتى بدأنا، بس فاكر إني بقيت بعدّ الأيام على ما أشوفك.",
+  "أول ما بتكلمي معايا، اليوم كله بيروق.",
+  "بتفهميني قبل ما أكمّل الكلام، ودي حاجة مش بتتعلّم.",
+  "ضحكتك بتقفل أي يوم وحش، وده مش مجاملة.",
+  "قعدتك جانبى بتطمني أكتر من أي كلام.",
+  "اتعلمت منك أهدى، وده مش سهل عليّا.",
+  "مهما كان اليوم زحم، اسمك ليه مكان في نصه.",
+  "أنا مش بختار كتير، بس اللي بختاره بحافظ عليه. واخترتك."
+];
+
+/* ================================================================ */
+
+const vw = window.innerWidth, vh = window.innerHeight;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const starsBox = document.getElementById('stars');
+const lineEl = document.getElementById('line');
+const panelEl = document.getElementById('panel');
+const topEl = document.getElementById('top');
+const nameEl = document.getElementById('name');
+const nameText = document.getElementById('nameText');
+const glowEl = document.getElementById('glow');
+
+/* ---- نجوم الخلفية ---- */
+const decos = [];
+const DECO_COUNT = 124;
+for (let i = 0; i < DECO_COUNT; i++) {
+  const el = document.createElement('div');
+  el.className = 'star';
+  const size = rnd(1, 2.6);
+  const x = rnd(8, vw - 8);
+  const y = rnd(26, vh - 170);
+  el.style.width = el.style.height = size.toFixed(2) + 'px';
+  el.style.left = x.toFixed(1) + 'px';
+  el.style.top = y.toFixed(1) + 'px';
+  el.style.opacity = rnd(.3, .9).toFixed(2);
+  el.style.animation = 'twinkle ' + rnd(2.8, 5.6).toFixed(1) + 's ease-in-out ' + rnd(0, 3.4).toFixed(1) + 's infinite';
+  starsBox.appendChild(el);
+  decos.push({ el, x, y });
+}
+
+/* ---- النجوم اللي تتضغط (٨) ---- */
+const POS = [
+  [50, 19], [26, 28], [74, 32], [38, 43],
+  [68, 52], [24, 59], [57, 65], [80, 70]
+];
+const hits = [];
+POS.forEach(([px, py], i) => {
+  const hit = document.createElement('div');
+  hit.className = 'hit';
+  hit.dataset.i = i;
+  hit.style.left = (px / 100 * vw).toFixed(1) + 'px';
+  hit.style.top = (py / 100 * vh).toFixed(1) + 'px';
+  hit.innerHTML = '<div class="halo"></div><div class="ring"></div><div class="dot"></div>';
+  hit.addEventListener('click', () => tap(i));
+  document.body.appendChild(hit);
+  hits.push(hit);
+});
+
+let next = 0, done = false;
+hits[0].classList.add('next');
+
+function showLine(text) {
+  lineEl.classList.add('out');
+  setTimeout(() => {
+    lineEl.textContent = text;
+    lineEl.classList.remove('out');
+  }, 200);
+}
+
+function tap(i) {
+  if (done) return;
+  if (i < next) return;
+  const hit = hits[i];
+  if (i !== next) {
+    hit.classList.add('wrong');
+    setTimeout(() => hit.classList.remove('wrong'), 340);
+    return;
+  }
+  next++;
+  hit.classList.remove('next');
+  hit.classList.add('lit');
+  if (next === 1) topEl.classList.add('gone');
+  showLine(LINES[i]);
+  if (next < hits.length) {
+    hits[next].classList.add('next');
+  } else {
+    done = true;
+    setTimeout(finale, 1700);
+  }
+}
+
+/* ---- الخاتمة: النجوم بتتجمع قلب ---- */
+function heartSamples(steps) {
+  const pts = [], cum = [0];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps * Math.PI * 2;
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    pts.push({ x, y });
+    if (i > 0) cum.push(cum[i - 1] + Math.hypot(x - pts[i - 1].x, y - pts[i - 1].y));
+  }
+  return { pts, cum, total: cum[cum.length - 1] };
+}
+const HEART = heartSamples(1200);
+function heartAt(f) {
+  const target = f * HEART.total;
+  let i = 1;
+  while (i < HEART.cum.length - 1 && HEART.cum[i] < target) i++;
+  const span = (HEART.cum[i] - HEART.cum[i - 1]) || 1;
+  const k = (target - HEART.cum[i - 1]) / span;
+  return {
+    x: HEART.pts[i - 1].x + (HEART.pts[i].x - HEART.pts[i - 1].x) * k,
+    y: HEART.pts[i - 1].y + (HEART.pts[i].y - HEART.pts[i - 1].y) * k
+  };
+}
+
+function finale() {
+  const sx = Math.min(vw * 0.70, 292) / 32;
+  const sy = sx * 1.18;
+  const cx = vw / 2, cy = vh * 0.40;
+
+  /* النجوم الصغيرة بتتحرك على شكل القلب */
+  const N = 74;
+  decos.forEach((d, k) => {
+    if (k < N) {
+      const p = heartAt((k + 0.5) / N);
+      const tx = cx + p.x * sx + rnd(-1.4, 1.4);
+      const ty = cy - p.y * sy + rnd(-1.4, 1.4);
+      d.el.style.animation = 'none';
+      d.el.style.opacity = '0.95';
+      d.el.style.width = d.el.style.height = '2.6px';
+      d.el.style.boxShadow = '0 0 6px rgba(247,212,112,.5)';
+      d.el.style.transition = 'transform 1.5s cubic-bezier(.25,.8,.3,1) ' + (k * 8) + 'ms, opacity .5s ease';
+      requestAnimationFrame(() => {
+        d.el.style.transform = 'translate(' + (tx - d.x).toFixed(1) + 'px,' + (ty - d.y).toFixed(1) + 'px)';
+      });
+    } else {
+      d.el.style.transition = 'opacity 1.2s ease';
+      d.el.style.opacity = '0.14';
+    }
+  });
+
+  /* النجوم الثمانية اللي اتضغطت بتقف على القلب */
+  hits.forEach((hit, k) => {
+    const p = heartAt(k / 8);
+    const tx = cx + p.x * sx;
+    const ty = cy - p.y * sy;
+    hit.style.transition = 'transform 1.5s cubic-bezier(.25,.8,.3,1) ' + (k * 40) + 'ms';
+    hit.style.transform = 'translate(' + (tx - parseFloat(hit.style.left)).toFixed(1) + 'px,' + (ty - parseFloat(hit.style.top)).toFixed(1) + 'px)';
+  });
+
+  glowEl.style.top = cy + 'px';
+  setTimeout(() => glowEl.classList.add('in'), 300);
+
+  setTimeout(() => {
+    nameEl.style.top = (cy + 30) + 'px';
+    nameText.textContent = HER_NAME;
+    nameEl.classList.add('in');
+  }, 1250);
+
+  setTimeout(() => {
+    panelEl.classList.add('end');
+    showLine(CLOSING);
+  }, 2200);
+}
+
+/* لو الشاشة اتلفّت، نرجع من الأول عشان النجوم تتظبط */
+let rt;
+window.addEventListener('resize', () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => { if (Math.abs(window.innerWidth - vw) > 40) location.reload(); }, 200);
+});
+</script>
+</body>
+</html>
